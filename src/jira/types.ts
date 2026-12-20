@@ -105,8 +105,9 @@ export interface IssueListing {
    * It is true when the listing stopped at the issue cap or at the page cap,
    * when the site offered more but gave no way to read it, when the site
    * handed over an empty or repeated page, when the site ended short of what
-   * was asked for without stating a total, and when an issue was left out
-   * for want of a key. A truncated listing does not cover the whole
+   * was asked for without stating a total, when an issue was left out for
+   * want of a key, and when the issue cap cut issues off even though the
+   * site ended the listing. A truncated listing does not cover the whole
    * project, so an issue that is not in it may still exist somewhere else.
    * The findings that depend on the absence of an issue are reported
    * differently when it is truncated.
