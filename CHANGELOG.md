@@ -62,6 +62,10 @@ project uses semantic versioning.
   deployment type and version of the instance, the health checks the instance
   reports about itself, whether the project can be read, the support status of
   the deployment, and the guidance that holds for that deployment.
+- Every tool that reads issues now says why its listing may be missing
+  issues. A truncated result carries `truncatedReason`, one of the fixed
+  codes `cap`, `pages`, `unreadable` or `dropped`, and a listing that covers
+  the whole project carries neither it nor `truncated`.
 
 ### Changed
 

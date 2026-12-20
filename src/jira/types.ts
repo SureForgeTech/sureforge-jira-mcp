@@ -110,6 +110,25 @@ export interface IssueListing {
    * the absence of an issue are reported differently when it is truncated.
    */
   readonly truncated: boolean;
+  /**
+   * Why the listing may be missing issues.
+   *
+   * It is present exactly when `truncated` is true, and absent for a listing
+   * that covers the whole project, so a caller can tell an incomplete scan
+   * from a complete one without reading a message. It holds a fixed code
+   * rather than anything the site said:
+   *
+   * - `cap` - the issue cap was reached and more issues may exist;
+   * - `pages` - the page cap was reached and more pages may exist;
+   * - `unreadable` - the site said there was more but gave no way to read it,
+   *   handed over an empty page, or repeated a page;
+   * - `dropped` - the site answered everything it offered, but issues were
+   *   left out for want of a key.
+   *
+   * When two causes hold at once the reason that stopped the reading wins,
+   * and the number of issues left out is still reported by `dropped`.
+   */
+  readonly stopReason?: "cap" | "pages" | "unreadable" | "dropped";
   /** The number of issues that were read. */
   readonly examined: number;
   /**

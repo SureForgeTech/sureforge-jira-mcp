@@ -188,6 +188,11 @@ export function createJiraServer(options: HealthServerOptions): McpServer {
   ): Record<string, unknown> => ({
     issuesExamined: issues.length,
     ...(listing.truncated ? { truncated: true } : {}),
+    // Why the listing may be missing issues, as a fixed code. It is present
+    // only when the listing is truncated, and carries nothing the site said.
+    ...(listing.stopReason === undefined
+      ? {}
+      : { truncatedReason: listing.stopReason }),
     ...(listing.dropped > 0 ? { issuesDropped: listing.dropped } : {}),
     ...(listing.epicLinkKnown ? {} : { epicLinkKnown: false }),
   });

@@ -509,6 +509,11 @@ test("the tools report how many issues they looked at", async () => {
     const body = payload(result);
     assert.equal(body.issuesExamined, ISSUES.length);
     assert.equal(body.truncated, undefined);
+    assert.equal(
+      body.truncatedReason,
+      undefined,
+      "a complete listing reports no reason of its own",
+    );
   } finally {
     await close();
   }
@@ -520,6 +525,7 @@ test("a truncated listing is reported and softens the missing parent finding", a
       listIssues: async () => ({
         issues: ISSUES,
         truncated: true,
+        stopReason: "pages",
         dropped: 0, epicLinkKnown: true,
         examined: ISSUES.length,
       }),
@@ -532,6 +538,11 @@ test("a truncated listing is reported and softens the missing parent finding", a
     });
     const body = payload(result);
     assert.equal(body.truncated, true);
+    assert.equal(
+      body.truncatedReason,
+      "pages",
+      "the caller is told why the listing may be missing issues",
+    );
     const findings = body.findings as Array<{
       severity: string;
       detail: string;
