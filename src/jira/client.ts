@@ -333,8 +333,10 @@ export class JiraClient {
      * - `source`: the site said there is nothing more to read;
      * - `cap`: the issue cap was reached and more issues may exist;
      * - `pages`: the page cap was reached and more pages may exist;
-     * - `unreadable`: the site said there was more but gave no way to
-     *   read it, or it repeated a page, so the listing is incomplete.
+     * - `unreadable`: the site's own answer does not prove the listing
+     *   complete - it said there was more but gave no way to read it, handed
+     *   over an empty or repeated page, or ended short of what was asked for
+     *   without stating a total.
      */
     let stopReason:
       | "source"

@@ -31,8 +31,10 @@ names how many issues the listing left out - the ones the site returned
 without a key, and the ones the issue cap cut off. The same result carries
 `truncatedReason`, a fixed code that says why the listing may be missing
 issues: `cap` when the issue cap stopped the reading, `pages` when the page
-cap stopped it, `unreadable` when the site said there was more but gave no
-way to read it, handed over an empty page or repeated a page, and `dropped`
+cap stopped it, `unreadable` when the site's own answer does not prove the
+listing complete - it said there was more but gave no way to read it, handed
+over an empty or repeated page, or ended short of what was asked for without
+stating a total - and `dropped`
 when the site answered everything it offered and only keyless issues were
 lost. A listing that covers the whole project carries neither flag. A parent
 or epic that is not in an incomplete listing is reported as "not found in the

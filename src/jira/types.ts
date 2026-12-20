@@ -120,8 +120,10 @@ export interface IssueListing {
    *
    * - `cap` - the issue cap was reached and more issues may exist;
    * - `pages` - the page cap was reached and more pages may exist;
-   * - `unreadable` - the site said there was more but gave no way to read it,
-   *   handed over an empty page, or repeated a page;
+   * - `unreadable` - the site's own answer does not prove the listing
+   *   complete: it said there was more but gave no way to read it, handed
+   *   over an empty or repeated page, or ended short of what was asked for
+   *   without stating a total;
    * - `dropped` - the site answered everything it offered, but issues were
    *   left out for want of a key.
    *

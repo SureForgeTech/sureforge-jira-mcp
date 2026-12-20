@@ -468,6 +468,11 @@ test("the issues the cap cut off count as dropped", async () => {
     "the issues the cap cut off are lost and count as dropped",
   );
   assert.equal(listing.truncated, true);
+  assert.equal(
+    listing.stopReason,
+    "cap",
+    "the cap stopped the reading, so it wins over the issues it cut off",
+  );
 });
 
 test("the offset path stops when the site repeats a page", async () => {
@@ -635,6 +640,11 @@ test("the offset path without a total that ends on a short page is incomplete", 
     listing.truncated,
     true,
     "a short page without a total cannot prove that the project was read",
+  );
+  assert.equal(
+    listing.stopReason,
+    "unreadable",
+    "the site ended short without stating a total, so its answer proves nothing",
   );
 });
 
