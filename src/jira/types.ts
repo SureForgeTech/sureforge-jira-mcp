@@ -104,12 +104,36 @@ export interface IssueListing {
    *
    * It is true when the listing stopped at the issue cap or at the page cap,
    * when the site offered more but gave no way to read it, when the site
-   * repeated a page, and when an issue was left out for want of a key. A
-   * truncated listing does not cover the whole project, so an issue that is
-   * not in it may still exist somewhere else. The findings that depend on
-   * the absence of an issue are reported differently when it is truncated.
+   * handed over an empty or repeated page, when the site ended short of what
+   * was asked for without stating a total, when an issue was left out for
+   * want of a key, and when the issue cap cut issues off even though the
+   * site ended the listing. A truncated listing does not cover the whole
+   * project, so an issue that is not in it may still exist somewhere else.
+   * The findings that depend on the absence of an issue are reported
+   * differently when it is truncated.
    */
   readonly truncated: boolean;
+  /**
+   * Why the listing may be missing issues.
+   *
+   * It is present exactly when `truncated` is true, and absent for a listing
+   * that covers the whole project, so a caller can tell an incomplete scan
+   * from a complete one without reading a message. It holds a fixed code
+   * rather than anything the site said:
+   *
+   * - `cap` - the issue cap was reached and more issues may exist;
+   * - `pages` - the page cap was reached and more pages may exist;
+   * - `unreadable` - the site's own answer does not prove the listing
+   *   complete: it said there was more but gave no way to read it, handed
+   *   over an empty or repeated page, or ended short of what was asked for
+   *   without stating a total;
+   * - `dropped` - the site's own answer ended the listing, but issues were
+   *   left out, for want of a key or cut off by the issue cap.
+   *
+   * When two causes hold at once the reason that stopped the reading wins,
+   * and the number of issues left out is still reported by `dropped`.
+   */
+  readonly stopReason?: "cap" | "pages" | "unreadable" | "dropped";
   /** The number of issues that were read. */
   readonly examined: number;
   /**

@@ -101,6 +101,11 @@ test("listing issues asks the search endpoint for the project", async () => {
   assert.equal(listing.issues.length, 1);
   assert.equal(listing.issues[0].key, "EX-1");
   assert.equal(listing.truncated, false);
+  assert.equal(
+    "stopReason" in listing,
+    false,
+    "a listing that covers the whole project carries no reason",
+  );
   assert.equal(listing.examined, 1);
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url.pathname, "/rest/api/3/search/jql");
@@ -207,6 +212,7 @@ test("a listing that reaches the cap is marked as truncated", async () => {
   const listing = await client(fetchImpl, 150).listIssues("EX");
   assert.equal(listing.issues.length, 150);
   assert.equal(listing.truncated, true);
+  assert.equal(listing.stopReason, "cap", "the issue cap stopped the reading");
   assert.equal(listing.examined, 150);
 });
 
@@ -226,6 +232,11 @@ test("a listing that ends exactly at the cap is not truncated", async () => {
     listing.truncated,
     false,
     "the site said this was the last page",
+  );
+  assert.equal(
+    "stopReason" in listing,
+    false,
+    "a listing that ended at the site's own last page carries no reason",
   );
 });
 
@@ -249,6 +260,11 @@ test("a listing that stops at the page cap is marked as truncated", async () => 
 
   const listing = await client(fetchImpl, 5000).listIssues("EX");
   assert.equal(listing.truncated, true);
+  assert.equal(
+    listing.stopReason,
+    "pages",
+    "the page cap stopped the reading, not the issue cap",
+  );
   assert.equal(listing.issues.length, 50);
 });
 
@@ -286,6 +302,11 @@ test("the offset path reports a listing that stops short of the project as trunc
     true,
     "the project holds 500 issues and only 150 were read",
   );
+  assert.equal(
+    listing.stopReason,
+    "cap",
+    "the issue cap stopped the reading, not the site",
+  );
 });
 
 test("the offset path stops when the total is read", async () => {
@@ -308,6 +329,11 @@ test("a cursor page that says there is more but gives no token is truncated", as
   const listing = await client(fetchImpl, 500).listIssues("EX");
   assert.equal(listing.issues.length, 10);
   assert.equal(listing.truncated, true);
+  assert.equal(
+    listing.stopReason,
+    "unreadable",
+    "the site said there was more but gave no way to read it",
+  );
 });
 
 test("a cursor page that is empty while the site says there is more is truncated", async () => {
@@ -390,6 +416,11 @@ test("the offset path keeps reading when a page holds issues without a key", asy
     "the site returned issues without a key, so the listing is incomplete",
   );
   assert.equal(listing.dropped, 3);
+  assert.equal(
+    listing.stopReason,
+    "dropped",
+    "the site answered everything it offered; only the keyless issues were lost",
+  );
 });
 
 test("the offset path keeps reading when no issue of a page has a key", async () => {
@@ -437,6 +468,11 @@ test("the issues the cap cut off count as dropped", async () => {
     "the issues the cap cut off are lost and count as dropped",
   );
   assert.equal(listing.truncated, true);
+  assert.equal(
+    listing.stopReason,
+    "cap",
+    "the cap stopped the reading, so it wins over the issues it cut off",
+  );
 });
 
 test("the offset path stops when the site repeats a page", async () => {
@@ -604,6 +640,11 @@ test("the offset path without a total that ends on a short page is incomplete", 
     listing.truncated,
     true,
     "a short page without a total cannot prove that the project was read",
+  );
+  assert.equal(
+    listing.stopReason,
+    "unreadable",
+    "the site ended short without stating a total, so its answer proves nothing",
   );
 });
 

@@ -28,11 +28,20 @@ Every tool that reads issues carries `issuesExamined`, the number of issues
 it looked at. A listing reads at most 2000 issues per project. When the listing may be
 missing issues the result carries `truncated: true`, and `issuesDropped`
 names how many issues the listing left out - the ones the site returned
-without a key, and the ones the issue cap cut off. A parent or epic that
-is not in an incomplete listing is reported as "not found in the listing"
-rather than as a broken hierarchy, and an issue that nothing in an incomplete
-listing points at is reported as an orphan with a lower severity and a hedged
-detail, because a partial listing cannot prove that an issue does not exist.
+without a key, and the ones the issue cap cut off. The same result carries
+`truncatedReason`, a fixed code that says why the listing may be missing
+issues: `cap` when the issue cap stopped the reading, `pages` when the page
+cap stopped it, `unreadable` when the site's own answer does not prove the
+listing complete - it said there was more but gave no way to read it, handed
+over an empty or repeated page, or ended short of what was asked for without
+stating a total - and `dropped`
+when the site's own answer ended the listing but issues were left out, for
+want of a key or cut off by the issue cap. A listing that covers the whole project carries neither flag. A parent
+or epic that is not in an incomplete listing is reported as "not found in the
+listing" rather than as a broken hierarchy, and an issue that nothing in an
+incomplete listing points at is reported as an orphan with a lower severity
+and a hedged detail, because a partial listing cannot prove that an issue
+does not exist.
 The same holds for the epic relation: when a site refuses the Epic Link field,
 or when the field holds a value that cannot be an epic relation - free text, a
 number, a list - the result carries `epicLinkKnown: false`, and the findings

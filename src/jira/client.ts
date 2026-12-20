@@ -333,8 +333,10 @@ export class JiraClient {
      * - `source`: the site said there is nothing more to read;
      * - `cap`: the issue cap was reached and more issues may exist;
      * - `pages`: the page cap was reached and more pages may exist;
-     * - `unreadable`: the site said there was more but gave no way to
-     *   read it, or it repeated a page, so the listing is incomplete.
+     * - `unreadable`: the site's own answer does not prove the listing
+     *   complete - it said there was more but gave no way to read it, handed
+     *   over an empty or repeated page, or ended short of what was asked for
+     *   without stating a total.
      */
     let stopReason:
       | "source"
@@ -531,12 +533,23 @@ export class JiraClient {
     const kept = issues.slice(0, limit);
     // The issues the cap cut off are lost, so they count as dropped.
     dropped += issues.length - kept.length;
+    // A listing may be missing issues because the reading stopped early, or
+    // because issues were left out for want of a key. When both hold, the
+    // reason that stopped the reading wins and `dropped` still reports the
+    // count. A listing that covers the whole project carries no reason.
+    const truncated = stopReason !== "source" || dropped > 0;
+    const stopCode = !truncated
+      ? undefined
+      : stopReason === "source" || stopReason === undefined
+        ? ("dropped" as const)
+        : stopReason;
     return {
       issues: kept,
       // An issue without a key is left out of the listing, and such an issue
       // may point at another one. The listing is therefore incomplete when
       // any issue was left out.
-      truncated: stopReason !== "source" || dropped > 0,
+      truncated,
+      ...(stopCode === undefined ? {} : { stopReason: stopCode }),
       examined: kept.length,
       dropped,
       // A site that refused the Epic Link field was read without it, so the
