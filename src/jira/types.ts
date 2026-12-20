@@ -104,10 +104,12 @@ export interface IssueListing {
    *
    * It is true when the listing stopped at the issue cap or at the page cap,
    * when the site offered more but gave no way to read it, when the site
-   * repeated a page, and when an issue was left out for want of a key. A
-   * truncated listing does not cover the whole project, so an issue that is
-   * not in it may still exist somewhere else. The findings that depend on
-   * the absence of an issue are reported differently when it is truncated.
+   * handed over an empty or repeated page, when the site ended short of what
+   * was asked for without stating a total, and when an issue was left out
+   * for want of a key. A truncated listing does not cover the whole
+   * project, so an issue that is not in it may still exist somewhere else.
+   * The findings that depend on the absence of an issue are reported
+   * differently when it is truncated.
    */
   readonly truncated: boolean;
   /**
@@ -124,8 +126,8 @@ export interface IssueListing {
    *   complete: it said there was more but gave no way to read it, handed
    *   over an empty or repeated page, or ended short of what was asked for
    *   without stating a total;
-   * - `dropped` - the site answered everything it offered, but issues were
-   *   left out for want of a key.
+   * - `dropped` - the site's own answer ended the listing, but issues were
+   *   left out, for want of a key or cut off by the issue cap.
    *
    * When two causes hold at once the reason that stopped the reading wins,
    * and the number of issues left out is still reported by `dropped`.

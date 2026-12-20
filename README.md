@@ -35,8 +35,8 @@ cap stopped it, `unreadable` when the site's own answer does not prove the
 listing complete - it said there was more but gave no way to read it, handed
 over an empty or repeated page, or ended short of what was asked for without
 stating a total - and `dropped`
-when the site answered everything it offered and only keyless issues were
-lost. A listing that covers the whole project carries neither flag. A parent
+when the site's own answer ended the listing but issues were left out, for
+want of a key or cut off by the issue cap. A listing that covers the whole project carries neither flag. A parent
 or epic that is not in an incomplete listing is reported as "not found in the
 listing" rather than as a broken hierarchy, and an issue that nothing in an
 incomplete listing points at is reported as an orphan with a lower severity
