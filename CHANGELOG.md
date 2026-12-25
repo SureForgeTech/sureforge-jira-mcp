@@ -67,8 +67,8 @@ project uses semantic versioning.
   codes `cap`, `pages`, `unreadable` or `dropped`, and a listing that covers
   the whole project carries neither it nor `truncated`.
 - `jira_health_summary` carries `assessment`: `complete` says whether every
-  issue and the epic relation were read, and `guidance` says what the result
-  covers and what to do. The counts and the `status` values are unchanged.
+  issue the account can see and the epic relation were read, and `guidance`
+  says what the result covers and what to do. The counts and the `status` values are unchanged.
 
 ### Changed
 

@@ -49,9 +49,9 @@ that would state that an issue has no epic are hedged and lower in severity
 instead.
 
 `jira_health_summary` also carries `assessment`, so a clean result can be told
-from an incomplete one: `assessment.complete` is `true` when every issue and
-the epic relation were read, and `assessment.guidance` says in words what the
-result covers and what to do. `status` keeps its meaning: it is `healthy` when
+from an incomplete one: `assessment.complete` is `true` when every issue the
+account can see and the epic relation were read, and `assessment.guidance` says
+in words what the result covers and what to do. `status` keeps its meaning: it is `healthy` when
 there are no findings. When `assessment.complete` is `false`, a `healthy` status
 covers only the part of the project that was read.
 

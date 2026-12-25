@@ -160,7 +160,7 @@ export function assessCompleteness(listing: AssessedListing): Assessment {
     return {
       complete: true,
       guidance:
-        "Every issue of the project was read, so the status and the counts cover the whole project.",
+        "Every issue this account can see was read, so the status and the counts cover all of them.",
     };
   }
   return { complete: false, guidance: guidance.join(" ") };

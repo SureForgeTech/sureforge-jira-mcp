@@ -521,7 +521,7 @@ test("the summary says that a clean scan of the whole project is complete", asyn
     assert.equal(body.total, 0);
     const assessment = body.assessment as Assessment;
     assert.equal(assessment.complete, true);
-    assert.match(assessment.guidance, /cover the whole project/);
+    assert.match(assessment.guidance, /this account can see/);
   } finally {
     await close();
   }
