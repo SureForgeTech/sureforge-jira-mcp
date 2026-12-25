@@ -158,9 +158,9 @@ deployment, not a fault in the instance, so it does not change the status.
 
 ## When Jira refuses or does not answer
 
-A failed tool call answers `error`, a message that says what happened and what
-to do next. For the failures below it also answers `code`, a fixed value a
-client can act on:
+A failed tool call answers `error`, a message that says what happened. For the
+failures below the message also says what to do next, and the call answers
+`code`, a fixed value a client can act on:
 
 | `code` | When | What to do |
 | --- | --- | --- |
