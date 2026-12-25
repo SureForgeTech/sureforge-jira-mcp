@@ -4,6 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { Assessment } from "./health/summary.js";
 import { createJiraServer, TOOL_NAMES, type JiraReader } from "./server.js";
+import { JiraClient } from "./jira/client.js";
 import type {
   Issue,
   ProjectSummary,
@@ -1054,6 +1055,30 @@ test("a failure from Jira is reported as a tool error", async () => {
       arguments: {},
     });
     assert.equal((result as { isError?: boolean }).isError, true);
+  } finally {
+    await close();
+  }
+});
+
+test("a refusal reaches the caller as a fixed code and a next step", async () => {
+  const site = new JiraClient({
+    baseUrl: "https://example.atlassian.net",
+    email: "reader@example.com",
+    apiToken: "example-token-value",
+    fetchImpl: (async () =>
+      new Response("Private issue text", { status: 403 })) as typeof fetch,
+  });
+  const { client, close } = await connect(site);
+  try {
+    const result = await client.callTool({
+      name: "jira_health_summary",
+      arguments: {},
+    });
+    assert.equal(result.isError, true);
+    const body = payload(result);
+    assert.equal(body.code, "forbidden");
+    assert.match(String(body.error), /read access to the project/);
+    assert.doesNotMatch(String(body.error), /Private/);
   } finally {
     await close();
   }

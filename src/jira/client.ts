@@ -23,18 +23,121 @@ import type {
   ServerInfo,
 } from "./types.js";
 
+/** The failures a caller can act on, as fixed codes. */
+export type JiraErrorCode =
+  | "unauthorized"
+  | "forbidden"
+  | "rate-limited"
+  | "timeout"
+  | "server-error";
+
 /** An error raised by the Jira API or by the transport around it. */
 export class JiraError extends Error {
   /** The HTTP status, when the failure came from a response. */
   readonly status?: number;
+  /** What kind of failure it is, when it is one a caller can act on. */
+  readonly code?: JiraErrorCode;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, code?: JiraErrorCode) {
     super(message);
     this.name = "JiraError";
     if (status !== undefined) {
       this.status = status;
     }
+    if (code !== undefined) {
+      this.code = code;
+    }
   }
+}
+
+/** What went wrong and what to do next, in fixed words. */
+const NEXT_STEPS: Record<JiraErrorCode, string> = {
+  unauthorized:
+    "Jira did not accept the credentials. Check JIRA_EMAIL and JIRA_API_TOKEN, and create a new token if this one expired or was revoked.",
+  forbidden:
+    "The account may not read this. Ask a Jira administrator to give the account of JIRA_EMAIL read access to the project.",
+  "rate-limited":
+    "Jira is receiving too many requests. Wait before you try again.",
+  timeout:
+    "Check that this machine can reach the address in JIRA_BASE_URL, then try again. If the site is slow, raise JIRA_TIMEOUT_MS.",
+  "server-error":
+    "Jira had a problem of its own. Try again later, and tell the people who run the site if it continues.",
+};
+
+/** The code of an HTTP status, when it is one a caller can act on. */
+function codeOfStatus(status: number): JiraErrorCode | undefined {
+  if (status === 401) {
+    return "unauthorized";
+  }
+  if (status === 403) {
+    return "forbidden";
+  }
+  if (status === 429) {
+    return "rate-limited";
+  }
+  return status >= 500 ? "server-error" : undefined;
+}
+
+/**
+ * The error for a response that is not a success.
+ *
+ * A failure a caller can act on is described in fixed words: the reason
+ * phrase and the body come from the other side, so neither is repeated. The
+ * one value taken from the response is a wait in whole seconds.
+ */
+function responseError(response: Response, path: string): JiraError {
+  const code = codeOfStatus(response.status);
+  if (code === undefined) {
+    return new JiraError(
+      `Jira answered ${response.status} ${response.statusText} for ${path}.`,
+      response.status,
+    );
+  }
+  const retryAfter = response.headers.get("retry-after") ?? "";
+  const wait =
+    code === "rate-limited" && /^\d{1,6}$/.test(retryAfter)
+      ? ` Jira asks for a wait of ${Number(retryAfter)} seconds.`
+      : "";
+  return new JiraError(
+    `Jira answered ${response.status} for ${path}. ${NEXT_STEPS[code]}${wait}`,
+    response.status,
+    code,
+  );
+}
+
+/** The error codes Node reports when the other side does not answer in time. */
+const TIMEOUT_CODES = new Set([
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+]);
+
+/**
+ * Whether a failure means that Jira did not answer in time.
+ *
+ * The client's own limit raises a `TimeoutError`. A connection that is never
+ * accepted can end earlier: Node then raises a general error and names the
+ * timeout in its cause.
+ */
+function isTimeout(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+  const code = (error.cause as { code?: unknown } | undefined)?.code;
+  return (
+    error.name === "TimeoutError" ||
+    (typeof code === "string" && TIMEOUT_CODES.has(code))
+  );
+}
+
+/** The error for a request that was not answered in time. */
+function timeoutError(path: string): JiraError {
+  return new JiraError(
+    `Jira did not answer in time for ${path}. ${NEXT_STEPS.timeout}`,
+    undefined,
+    "timeout",
+  );
 }
 
 /** How the client is configured. */
@@ -248,20 +351,25 @@ export class JiraClient {
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (error) {
+      if (isTimeout(error)) {
+        throw timeoutError(url.pathname);
+      }
       const reason = error instanceof Error ? error.message : String(error);
       throw new JiraError(`The request to ${url.pathname} failed: ${reason}`);
     }
 
     if (!response.ok) {
-      throw new JiraError(
-        `Jira answered ${response.status} ${response.statusText} for ${url.pathname}.`,
-        response.status,
-      );
+      throw responseError(response, url.pathname);
     }
 
     try {
       return (await response.json()) as unknown;
-    } catch {
+    } catch (error) {
+      // The time limit covers the body as well: an answer that starts and
+      // then stalls is a timeout, not a body that is not JSON.
+      if (isTimeout(error)) {
+        throw timeoutError(url.pathname);
+      }
       throw new JiraError(
         `Jira answered with a body that is not JSON for ${url.pathname}.`,
         response.status,

@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { z } from "zod";
 import { redact } from "./config.js";
+import { JiraError } from "./jira/client.js";
 import { findHygieneProblems } from "./health/hygiene.js";
 import { findReleaseProblems } from "./health/release.js";
 import { findWorkflowProblems } from "./health/workflow.js";
@@ -96,12 +97,21 @@ function toolResult(value: unknown) {
 
 function errorResult(error: unknown, secrets: readonly (string | undefined)[]) {
   const message = error instanceof Error ? error.message : String(error);
+  // A failure the caller can act on carries a fixed code beside the message.
+  const code = error instanceof JiraError ? error.code : undefined;
   return {
     isError: true,
     content: [
       {
         type: "text" as const,
-        text: JSON.stringify({ error: redact(message, secrets) }, null, 2),
+        text: JSON.stringify(
+          {
+            error: redact(message, secrets),
+            ...(code === undefined ? {} : { code }),
+          },
+          null,
+          2,
+        ),
       },
     ],
   };
