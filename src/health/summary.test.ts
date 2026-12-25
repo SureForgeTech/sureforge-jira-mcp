@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sortFindings, summarizeHealth, SUMMARY_CATEGORIES } from "./summary.js";
+import {
+  assessCompleteness,
+  sortFindings,
+  summarizeHealth,
+  SUMMARY_CATEGORIES,
+} from "./summary.js";
 import type { Finding } from "../jira/types.js";
 
 function finding(overrides: Partial<Finding> & { issueKey: string }): Finding {
@@ -112,4 +117,57 @@ test("the summary counts every category it lists", () => {
     Object.keys(summary.byCategory).sort(),
     [...SUMMARY_CATEGORIES].sort(),
   );
+});
+
+test("an assessment is complete when every issue and the epic relation were read", () => {
+  const assessment = assessCompleteness({
+    truncated: false,
+    dropped: 0,
+    epicLinkKnown: true,
+  });
+  assert.equal(assessment.complete, true);
+});
+
+test("the guidance names the reason the listing may be missing issues", () => {
+  const reasons = [
+    ["cap", /issue limit/],
+    ["pages", /page limit/],
+    ["unreadable", /did not show that the listing was complete/],
+    ["dropped", /left out \(3\)/],
+    [undefined, /does not cover the whole project/],
+  ] as const;
+  for (const [stopReason, expected] of reasons) {
+    const assessment = assessCompleteness({
+      truncated: true,
+      ...(stopReason === undefined ? {} : { stopReason }),
+      dropped: 3,
+      epicLinkKnown: true,
+    });
+    assert.equal(assessment.complete, false);
+    assert.match(assessment.guidance, expected);
+    assert.doesNotMatch(assessment.guidance, /epic relation/);
+  }
+});
+
+test("an unknown epic relation leaves the assessment incomplete", () => {
+  const assessment = assessCompleteness({
+    truncated: false,
+    dropped: 0,
+    epicLinkKnown: false,
+  });
+  assert.equal(assessment.complete, false);
+  assert.match(assessment.guidance, /JIRA_EPIC_LINK_FIELD/);
+  assert.doesNotMatch(assessment.guidance, /may not have been read/);
+});
+
+test("the guidance names both reasons when both hold", () => {
+  const { complete, guidance } = assessCompleteness({
+    truncated: true,
+    stopReason: "cap",
+    dropped: 0,
+    epicLinkKnown: false,
+  });
+  assert.equal(complete, false);
+  assert.match(guidance, /issue limit/);
+  assert.match(guidance, /JIRA_EPIC_LINK_FIELD/);
 });

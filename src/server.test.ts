@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { Assessment } from "./health/summary.js";
 import { createJiraServer, TOOL_NAMES, type JiraReader } from "./server.js";
 import type {
   Issue,
@@ -494,6 +495,92 @@ test("the summary is healthy when there is nothing to report", async () => {
       arguments: {},
     });
     assert.equal(payload(result).status, "healthy");
+  } finally {
+    await close();
+  }
+});
+
+test("the summary says that a clean scan of the whole project is complete", async () => {
+  const { client, close } = await connect(
+    reader({
+      listIssues: async () => ({
+        issues: [],
+        truncated: false,
+        dropped: 0,
+        epicLinkKnown: true,
+        examined: 0,
+      }),
+      listVersions: async () => [],
+    }),
+  );
+  try {
+    const body = payload(
+      await client.callTool({ name: "jira_health_summary", arguments: {} }),
+    );
+    assert.equal(body.status, "healthy");
+    assert.equal(body.total, 0);
+    const assessment = body.assessment as Assessment;
+    assert.equal(assessment.complete, true);
+    assert.match(assessment.guidance, /this account can see/);
+  } finally {
+    await close();
+  }
+});
+
+test("the summary does not pass off a truncated scan without findings as complete", async () => {
+  const { client, close } = await connect(
+    reader({
+      listIssues: async () => ({
+        issues: [],
+        truncated: true,
+        stopReason: "unreadable",
+        dropped: 0,
+        epicLinkKnown: true,
+        examined: 0,
+      }),
+      listVersions: async () => [],
+    }),
+  );
+  try {
+    const body = payload(
+      await client.callTool({ name: "jira_health_summary", arguments: {} }),
+    );
+    // The documented status keeps its meaning; the assessment qualifies it.
+    assert.equal(body.status, "healthy");
+    assert.equal(body.total, 0);
+    assert.equal(body.truncated, true);
+    assert.equal(body.truncatedReason, "unreadable");
+    const assessment = body.assessment as Assessment;
+    assert.equal(assessment.complete, false);
+    assert.match(assessment.guidance, /before you call it healthy/);
+  } finally {
+    await close();
+  }
+});
+
+test("the summary says that a truncated scan with findings is incomplete", async () => {
+  const { client, close } = await connect(
+    reader({
+      listIssues: async () => ({
+        issues: ISSUES,
+        truncated: true,
+        stopReason: "cap",
+        dropped: 0,
+        epicLinkKnown: true,
+        examined: ISSUES.length,
+      }),
+    }),
+  );
+  try {
+    const body = payload(
+      await client.callTool({ name: "jira_health_summary", arguments: {} }),
+    );
+    assert.equal(body.status, "needs-attention");
+    // The counts are the ones the complete scan of these issues reports.
+    assert.equal(body.total, 14);
+    const assessment = body.assessment as Assessment;
+    assert.equal(assessment.complete, false);
+    assert.match(assessment.guidance, /stopped at the issue limit/);
   } finally {
     await close();
   }

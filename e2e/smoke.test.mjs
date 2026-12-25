@@ -135,6 +135,8 @@ test("the built server answers the health tools over stdio", async (t) => {
     "the listing was complete, so the findings are not softened",
   );
 
+  assert.equal(summary.assessment.complete, true);
+
   assert.ok(mock.seen.requests >= 3, "the mock Jira was asked for the data");
   assert.equal(mock.seen.authorized, true, "the request carried the credentials");
 });
