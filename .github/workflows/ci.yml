@@ -35,3 +35,5 @@ jobs:
         run: npm ci
       - name: Check, build and test
         run: npm run check
+      - name: Install and run the packed CLI
+        run: npm run test:package
