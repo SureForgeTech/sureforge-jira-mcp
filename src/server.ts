@@ -9,6 +9,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { AnySchema } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { z } from "zod";
 import { redact } from "./config.js";
+import { JiraError } from "./jira/client.js";
 import { findHygieneProblems } from "./health/hygiene.js";
 import { findReleaseProblems } from "./health/release.js";
 import { findWorkflowProblems } from "./health/workflow.js";
@@ -20,7 +21,6 @@ import {
   findStaleBlockers,
 } from "./health/rules.js";
 import { sortFindings, summarizeHealth } from "./health/summary.js";
-import { JiraError } from "./jira/client.js";
 import type {
   Finding,
   Issue,
