@@ -207,6 +207,23 @@ end-to-end smoke test. The smoke test spawns the built server, speaks MCP over
 its standard input and output, and drives it against a local mock Jira on
 loopback. No test reaches a real Jira and no test needs a credential.
 
+The smoke test starts the server from the checkout. To prove the package a user
+would install, run this as well, on macOS or Linux:
+
+```sh
+npm ci
+npm run test:package
+```
+
+It packs the repository with `npm pack`, installs the tarball into an empty
+temporary folder, and starts the installed `sureforge-jira-mcp` command against
+the same mock Jira. The installed command has to list its tools, report a known
+finding and exit with code 0. The install fetches the package's dependencies
+from the npm registry, in the versions a user would get today rather than the
+ones in `package-lock.json`, so it needs network access and is not part of
+`npm run check`. Install scripts are not run, nothing is published, and the
+folder is removed afterwards.
+
 ## License
 
 Apache-2.0. See `LICENSE` and `NOTICE`.
