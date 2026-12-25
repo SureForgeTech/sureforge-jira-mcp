@@ -20,7 +20,11 @@ import {
   findOrphanedIssues,
   findStaleBlockers,
 } from "./health/rules.js";
-import { sortFindings, summarizeHealth } from "./health/summary.js";
+import {
+  assessCompleteness,
+  sortFindings,
+  summarizeHealth,
+} from "./health/summary.js";
 import type {
   Finding,
   Issue,
@@ -486,7 +490,7 @@ export function createJiraServer(options: HealthServerOptions): McpServer {
     {
       title: "Summarize the health of the project",
       description:
-        "Summarize the health of the project: the number of findings per category and severity, and the findings to look at first. The status is healthy when there is nothing to report.",
+        "Summarize the health of the project: the number of findings per category and severity, and the findings to look at first. The status is healthy when there is nothing to report. Read assessment with it: when assessment.complete is false, part of the project was not read and a healthy status covers only what was read.",
       inputSchema: toolInput.extend({
         limit: z
           .number()
@@ -556,6 +560,7 @@ export function createJiraServer(options: HealthServerOptions): McpServer {
         projectKey,
         generatedAt: now().toISOString(),
         ...listingReport(issues, listing),
+        assessment: assessCompleteness(listing),
         ...summary,
       };
     },

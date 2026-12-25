@@ -69,6 +69,9 @@ project uses semantic versioning.
 - A failed tool call says what to do next when Jira answers 401, 403, 429 or a
   server error, or does not answer in time, and carries a fixed `code` for it:
   `unauthorized`, `forbidden`, `rate-limited`, `server-error` or `timeout`.
+- `jira_health_summary` carries `assessment`: `complete` says whether every
+  issue the account can see and the epic relation were read, and `guidance`
+  says what the result covers and what to do. The counts and the `status` values are unchanged.
 
 ### Changed
 
