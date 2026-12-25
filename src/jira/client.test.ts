@@ -715,6 +715,145 @@ test("a transport failure is reported as a Jira error", async () => {
   );
 });
 
+/** Text the site puts in a refusal. None of it may reach an error. */
+const REFUSAL_BODY = {
+  errorMessages: ["Private issue text EX-77 example-token-value"],
+};
+
+const REFUSALS = [
+  { status: 401, code: "unauthorized", nextStep: /JIRA_API_TOKEN/ },
+  { status: 403, code: "forbidden", nextStep: /read access/ },
+  { status: 429, code: "rate-limited", nextStep: /Wait before you try again/ },
+  { status: 500, code: "server-error", nextStep: /Try again later/ },
+  { status: 503, code: "server-error", nextStep: /Try again later/ },
+] as const;
+
+for (const { status, code, nextStep } of REFUSALS) {
+  test(`a ${status} is a stop that says what to do next`, async () => {
+    const { fetchImpl, requests } = fakeFetch([
+      new Response(JSON.stringify(REFUSAL_BODY), {
+        status,
+        statusText: "Private reason phrase",
+      }),
+    ]);
+    await assert.rejects(
+      () => client(fetchImpl).listIssues("EX"),
+      (error: unknown) => {
+        assert.ok(error instanceof JiraError);
+        assert.equal(error.status, status);
+        assert.equal(error.code, code);
+        assert.match(error.message, new RegExp(`answered ${status} `));
+        assert.match(error.message, nextStep);
+        assert.doesNotMatch(
+          error.message,
+          /Private|EX-77|example-token-value|reader@example\.com|Basic/,
+        );
+        return true;
+      },
+    );
+    assert.equal(requests.length, 1, "a refusal is not asked again");
+  });
+}
+
+test("a rate limit names the wait only when the site gives whole seconds", async () => {
+  const refusal = async (retryAfter: string): Promise<string> => {
+    const { fetchImpl } = fakeFetch([
+      new Response("", { status: 429, headers: { "retry-after": retryAfter } }),
+    ]);
+    try {
+      await client(fetchImpl).listVersions("EX");
+    } catch (error) {
+      return (error as Error).message;
+    }
+    throw new Error("the refusal was not reported");
+  };
+
+  assert.match(await refusal("30"), /a wait of 30 seconds/);
+  assert.doesNotMatch(await refusal("Private text"), /Private|a wait of/);
+});
+
+test("a site that does not answer in time is reported as a timeout", async () => {
+  let requests = 0;
+  const site = new JiraClient({
+    baseUrl: "https://example.atlassian.net",
+    email: "reader@example.com",
+    apiToken: "example-token-value",
+    timeoutMs: 5,
+    // Answers never, and ends only when the client gives up.
+    fetchImpl: ((_input: unknown, init?: RequestInit) => {
+      requests += 1;
+      return new Promise((_resolve, reject) => {
+        // The timer keeps the process alive until the signal fires.
+        const alive = setTimeout(() => {}, 5000);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(alive);
+          reject(init.signal?.reason);
+        });
+      });
+    }) as typeof fetch,
+  });
+  await assert.rejects(
+    () => site.listIssues("EX"),
+    (error: unknown) => {
+      assert.ok(error instanceof JiraError);
+      assert.equal(error.code, "timeout");
+      assert.equal(error.status, undefined);
+      assert.match(error.message, /did not answer in time/);
+      assert.match(error.message, /JIRA_TIMEOUT_MS/);
+      assert.doesNotMatch(error.message, /example-token-value/);
+      return true;
+    },
+  );
+  assert.equal(requests, 1, "a timeout is not asked again");
+});
+
+test("a connection that is never accepted is reported as a timeout", async () => {
+  const { fetchImpl } = fakeFetch([
+    () => {
+      // The shape Node gives a connection it gave up on by itself.
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(new Error("Connect Timeout Error"), {
+          code: "UND_ERR_CONNECT_TIMEOUT",
+        }),
+      });
+    },
+  ]);
+  await assert.rejects(
+    () => client(fetchImpl).listIssues("EX"),
+    (error: unknown) => error instanceof JiraError && error.code === "timeout",
+  );
+});
+
+test("an answer that stalls half way is a timeout, not a body that is not JSON", async () => {
+  const { fetchImpl } = fakeFetch([
+    () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"issues":['));
+            controller.error(new DOMException("timed out", "TimeoutError"));
+          },
+        }),
+      ),
+  ]);
+  await assert.rejects(
+    () => client(fetchImpl).listIssues("EX"),
+    (error: unknown) => error instanceof JiraError && error.code === "timeout",
+  );
+});
+
+test("a failure without a fixed code carries none", async () => {
+  const { fetchImpl } = fakeFetch([
+    () => {
+      throw new Error("connection refused");
+    },
+  ]);
+  await assert.rejects(
+    () => client(fetchImpl).listIssues("EX"),
+    (error: unknown) => error instanceof JiraError && error.code === undefined,
+  );
+});
+
 test("a body that is not JSON is reported as a Jira error", async () => {
   const { fetchImpl } = fakeFetch([
     new Response("<html>not json</html>", { status: 200 }),

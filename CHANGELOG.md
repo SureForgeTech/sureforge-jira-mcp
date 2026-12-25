@@ -66,6 +66,9 @@ project uses semantic versioning.
   issues. A truncated result carries `truncatedReason`, one of the fixed
   codes `cap`, `pages`, `unreadable` or `dropped`, and a listing that covers
   the whole project carries neither it nor `truncated`.
+- A failed tool call says what to do next when Jira answers 401, 403, 429 or a
+  server error, or does not answer in time, and carries a fixed `code` for it:
+  `unauthorized`, `forbidden`, `rate-limited`, `server-error` or `timeout`.
 
 ### Changed
 

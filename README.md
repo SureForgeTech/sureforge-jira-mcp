@@ -48,6 +48,25 @@ number, a list - the result carries `epicLinkKnown: false`, and the findings
 that would state that an issue has no epic are hedged and lower in severity
 instead.
 
+## When Jira refuses or does not answer
+
+A failed tool call answers `error`, a message that says what happened and what
+to do next. For the failures below it also answers `code`, a fixed value a
+client can act on:
+
+| `code` | When | What to do |
+| --- | --- | --- |
+| `unauthorized` | Jira answered 401. | Check `JIRA_EMAIL` and `JIRA_API_TOKEN`. |
+| `forbidden` | Jira answered 403. | Ask a Jira administrator for read access to the project. |
+| `rate-limited` | Jira answered 429. | Wait before trying again. The message names the wait when Jira gives one in seconds. |
+| `timeout` | Jira did not answer in time. | Check that `JIRA_BASE_URL` can be reached, or raise `JIRA_TIMEOUT_MS`. |
+| `server-error` | Jira answered with a status of 500 or higher. | Try again later. |
+
+The server does not repeat a request that failed in one of these ways. The
+message for them is fixed text, so apart from that wait it never carries what
+the site put in its answer. `jira_check_installation` reports a project it cannot read inside its
+result, under `project.error`, with the same message and without a `code`.
+
 ## Issue hygiene
 
 `jira_find_issue_hygiene_problems` reports the issues that are not kept well
